@@ -16,12 +16,12 @@ Branch: `feat/heaven-edit-panel` · Delivery: ask-on-risk · Test runner: `node 
 ## Tasks
 | ID | Specs | Route | Status | Commit |
 |----|-------|-------|--------|--------|
-| T1 | S2, S8 | inline | pending | |
-| T2 | S5 | inline | pending | |
-| T3 | S3 | inline | pending | |
-| T4 | S6 | inline | pending | |
-| T5 | S4, S7 | inline | pending | |
-| T6 | S9 | inline | pending | |
+| T1 | S2, S8 | inline | done, verifier pending | 0e9858b |
+| T2 | S5 | inline | done | 50bc6cf, 913be10 |
+| T3 | S3 | inline | done | 2960cb3, 913be10 |
+| T4 | S6 | inline | done | 08d33d1, 913be10 |
+| T5 | S4, S7 | inline | done | 913be10 |
+| T6 | S9 | inline | done (edits live in ~/.claude/skills, outside this repo) | — |
 
 Route evidence: no Writer trigger (units share `panel/js/ui/app.js` and `index.html`; parent writes inline following this logbook). T1 Risk: item 3 (protocol consumed by the MCP server) + item 5 (installs extension) → own commit + independent verifier.
 
@@ -30,3 +30,6 @@ Route evidence: no Writer trigger (units share `panel/js/ui/app.js` and `index.h
 - L2 (2026-11-27) User: bridge → "Absorberlo (Recommended)". Plan approved.
 - L3 (2026-11-27) User: "por cierto el repo es este de github https://github.com/Arvillax/Heaven-Edit.git y continua". Repo was empty; cloned, branch created.
 - L4 Decisions: CEP Node loads `panel/js/core/*.js` (CommonJS, DOM-free, unit-tested with node --test); no ScriptPath/host.jsx — every ExtendScript call goes through the one eval queue. Claude runs per turn as `node <npm>/@anthropic-ai/claude-code/cli.js -p --output-format stream-json --verbose --include-partial-messages --resume <id>` (no shell; prompt on stdin). CEP loads any folder with `CSXS/manifest.xml`, so renaming MCPBridgeCEP does not disable it: install moves it to `%APPDATA%\Adobe\CEP\extensions-disabled\`. The MCP server's `get_capabilities` then reports cep "not_detected" (informational only; transport uses the heartbeat).
+- L5 (2026-11-27) Evidence: node --test 33/33 pass; prelude identical to MCPBridgeCEP 1.2.11; real health checks on this machine all OK (ffmpeg 9.0.1, Python 3.12.10 + faster-whisper, Node 26.5.0, higgsfield 1.2.2, Claude Code 2.1.81); real claude -p turn through runTurn streams session/assistantText/result. Browser preview (tests/tools/preview.html) exercised every tab: chat turn with tool lines, reply chips, permission card, brief autosave + projects.json registration + state.json panel keys, HE: marker note, lesson confirm (only that line changed), health list. Preview caught a TDZ crash (currentTab) and health.js cmd quoting; both fixed.
+- L6 Blocker for live chat: the Claude Code CLI login on this machine is expired (401 OAuth). User must run claude then /login once. The panel shows a login card for this.
+- L7 Not covered by automated tests: CEP runtime itself (Premiere loading the panel), window.cep.fs dialogs, markers in a real sequence. Covered by the install + manual check.
