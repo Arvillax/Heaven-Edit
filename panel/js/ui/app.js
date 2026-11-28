@@ -10,7 +10,8 @@
     const cs = new CSInterface();
     const root = cs.getSystemPath(SystemPath.EXTENSION);
     const core = (n) => require(path.join(root, 'js', 'core', n));
-    return {
+    // The bridge modules load first and alone: a broken UI module must not take down the MCP bridge.
+    const deps = {
       fs: require('fs'),
       path,
       os: require('os'),
@@ -19,11 +20,16 @@
       extensionRoot: root,
       evalQueue: core('evalQueue.js'),
       bridge: core('bridge.js'),
-      project: core('project.js'),
-      claude: core('claude.js'),
-      feedback: core('feedback.js'),
-      health: core('health.js'),
     };
+    try {
+      deps.project = core('project.js');
+      deps.claude = core('claude.js');
+      deps.feedback = core('feedback.js');
+      deps.health = core('health.js');
+    } catch (e) {
+      deps.loadError = e;
+    }
+    return deps;
   }
 
   const D = loadDeps();
@@ -107,17 +113,6 @@
     ta.remove();
   }
 
-  // ---------- settings (global, per machine) ----------
-  const settingsFile = path.join(os.homedir(), '.heaven-edit', 'panel-settings.json');
-  const settings = Object.assign({ permissionMode: 'default', extraAllowedTools: [], lastTab: 'claude', roots: {} }, D.project.readJson(settingsFile, {}) || {});
-  function saveSettings() {
-    try {
-      D.project.writeFileAtomic(settingsFile, JSON.stringify(settings, null, 2));
-    } catch (e) {
-      log('No pude guardar la configuración: ' + e.message);
-    }
-  }
-
   let currentTab = 'claude';
   const logLines = [];
   function log(text) {
@@ -126,7 +121,7 @@
     console.log('[HeavenEdit] ' + text);
   }
 
-  // ---------- one eval queue for everything ----------
+  // ---------- one eval queue for everything; the bridge starts before any UI code ----------
   const queue = D.evalQueue.createEvalQueue({
     evalScript: (script, cb) => D.cs.evalScript(script, cb),
     prelude: D.bridge.EXTENDSCRIPT_COMPAT_HELPERS,
@@ -137,11 +132,28 @@
   setInterval(() => {
     bridge.tick();
     const now = Date.now();
-    if (now - lastPing > 2000 && !queue.isBusy()) {
+    if (bridge.status().started && now - lastPing > 2000 && !queue.isBusy()) {
       lastPing = now;
       queue.ping();
     }
   }, 250);
+
+  if (D.loadError) {
+    document.body.innerHTML = '<div class="outside">El puente MCP sigue activo, pero la interfaz no cargó:<br><code></code><br>Reinstalá el panel con scripts/install.ps1.</div>';
+    document.querySelector('.outside code').textContent = D.loadError.message;
+    return;
+  }
+
+  // ---------- settings (global, per machine) ----------
+  const settingsFile = path.join(os.homedir(), '.heaven-edit', 'panel-settings.json');
+  const settings = Object.assign({ permissionMode: 'default', extraAllowedTools: [], lastTab: 'claude', roots: {} }, D.project.readJson(settingsFile, {}) || {});
+  function saveSettings() {
+    try {
+      D.project.writeFileAtomic(settingsFile, JSON.stringify(settings, null, 2));
+    } catch (e) {
+      log('No pude guardar la configuración: ' + e.message);
+    }
+  }
 
   let hostEnv = null;
   try {

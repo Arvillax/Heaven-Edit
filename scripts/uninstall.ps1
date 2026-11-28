@@ -4,6 +4,9 @@
   Restart Premiere Pro afterwards.
 #>
 $ErrorActionPreference = 'Stop'
+if (Get-Process -Name 'Adobe Premiere Pro' -ErrorAction SilentlyContinue) {
+  throw 'Close Premiere Pro first, then run this script again.'
+}
 
 $extensions = Join-Path $env:APPDATA 'Adobe\CEP\extensions'
 $dest = Join-Path $extensions 'com.heaven.edit'

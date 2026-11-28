@@ -139,6 +139,25 @@ test('bridge answers invalid scripts and broken JSON without calling Premiere', 
   assert.equal(host.calls.length, 0);
 });
 
+test('a throwing UI callback never stops the bridge from taking commands', async () => {
+  const dir = tmpDir();
+  const host = fakeHost();
+  const bridge = createBridge({ queue: createEvalQueue({ evalScript: host.evalScript }), tempDir: dir, onChange: () => { throw new Error('ui bug'); } });
+  bridge.start();
+  fs.writeFileSync(path.join(dir, 'command-a.json'), JSON.stringify({ id: 'a', script: '1' }));
+  bridge.tick();
+  await tick();
+  host.calls[0].settle('"one"');
+  await tick();
+  fs.writeFileSync(path.join(dir, 'command-b.json'), JSON.stringify({ id: 'b', script: '2' }));
+  bridge.tick();
+  await tick();
+  assert.equal(host.calls.length, 2, 'second command picked up');
+  host.calls[1].settle('"two"');
+  await tick();
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'response-b.json'), 'utf8')).result, 'two');
+});
+
 test('stopped bridge does not pick commands but keeps the heartbeat', async () => {
   const dir = tmpDir();
   const host = fakeHost();

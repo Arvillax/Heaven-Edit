@@ -105,7 +105,19 @@ function writeJsonAtomic(file, payload) {
 function createBridge(options) {
   const queue = options.queue;
   const log = options.log || function () {};
-  const onChange = options.onChange || function () {};
+  const uiCallback = options.onChange || function () {};
+  // A UI error must never stall the queue: the MCP server depends on it.
+  function onChange() {
+    try {
+      uiCallback();
+    } catch (e) {
+      try {
+        log('UI callback failed: ' + e.message, 'error');
+      } catch (e2) {
+        /* nothing else to do */
+      }
+    }
+  }
   let tempDir = options.tempDir || resolveTempDirectory();
   let started = false;
   const inFlight = new Set();
@@ -186,7 +198,8 @@ function createBridge(options) {
           record(id, 'failed', { error: err.message });
         }
       )
-      .then(() => inFlight.delete(name));
+      .catch((e) => log('Bridge error: ' + e.message, 'error'))
+      .finally(() => inFlight.delete(name));
   }
 
   function pickCommand(dir) {

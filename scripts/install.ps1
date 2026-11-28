@@ -30,6 +30,10 @@ $disabledRoot = Join-Path $env:APPDATA 'Adobe\CEP\extensions-disabled'
 $mcpBridge = Join-Path $extensions 'MCPBridgeCEP'
 
 if (-not (Test-Path (Join-Path $source 'CSXS\manifest.xml'))) { throw "Panel not found at $source" }
+# Premiere locks panel files; a half-done move would leave two bridges polling the same queue.
+if (Get-Process -Name 'Adobe Premiere Pro' -ErrorAction SilentlyContinue) {
+  throw 'Close Premiere Pro first, then run this script again.'
+}
 New-Item -ItemType Directory -Force -Path $extensions | Out-Null
 
 if (Test-Path $dest) {
