@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Heaven Edit — browser preview</title>
+  <link rel="stylesheet" href="../../panel/css/app.css">
+  <style>body { width: 420px; height: 760px; border-right: 1px solid #333; }</style>
+</head>
+<body>
+  <header class="header">
+    <div class="brand">Heaven <span>Edit</span></div>
+    <div class="project-name" id="projectName">Sin proyecto abierto</div>
+    <span class="pill" id="bridgePill"><span class="dot" id="bridgeDot"></span>Premiere</span>
+    <span class="pill" id="claudePill"><span class="dot" id="claudeDot"></span>Claude</span>
+  </header>
+  <nav class="tabs">
+    <button class="tab active" data-tab="claude">Claude</button>
+    <button class="tab" data-tab="proyecto">Proyecto</button>
+    <button class="tab" data-tab="feedback">Feedback<span class="badge" id="feedbackBadge" hidden></span></button>
+    <button class="tab" data-tab="estado">Estado</button>
+  </nav>
+  <section class="view active" id="view-claude">
+    <div class="stepper" id="stepper"></div>
+    <div class="actions" id="quickActions"></div>
+    <div class="chat" id="chat"></div>
+    <div class="typing" id="typing">Claude está trabajando…</div>
+    <div class="composer">
+      <textarea id="prompt" placeholder="Escribile a Claude… (Ctrl+Enter para enviar)"></textarea>
+      <div class="row">
+        <button class="btn ghost small" id="newChat">Nueva conversación</button>
+        <span class="grow"></span>
+        <button class="btn small danger" id="stopTurn" hidden>Detener</button>
+        <button class="btn primary" id="send">Enviar</button>
+      </div>
+    </div>
+  </section>
+  <section class="view" id="view-proyecto"><div class="scroll" id="briefForm"></div></section>
+  <section class="view" id="view-feedback"><div class="scroll" id="feedbackView"></div></section>
+  <section class="view" id="view-estado"><div class="scroll" id="estadoView"></div></section>
+
+<script>
+// Preview harness: the real panel/js/core modules run against an in-memory file system,
+// a fake Premiere (evalScript) and a fake Claude CLI that replays tests/fixtures.
+(async function () {
+  const files = new Map();
+  const dirs = new Set();
+  const norm = (p) => String(p).replace(/\\/g, '/').replace(/\/+/g, '/').replace(/\/$/, '');
+  const pathShim = {
+    sep: '/',
+    join: (...a) => norm(a.filter(Boolean).join('/')),
+    dirname: (p) => norm(p).split('/').slice(0, -1).join('/') || '/',
+    basename: (p, ext) => { const b = norm(p).split('/').pop(); return ext && b.endsWith(ext) ? b.slice(0, -ext.length) : b; },
+    resolve: (p) => norm(p),
+  };
+  function mkdirs(p) { const parts = norm(p).split('/'); for (let i = 1; i <= parts.length; i++) dirs.add(parts.slice(0, i).join('/')); }
+  function put(p, text, mtimeSec) { mkdirs(pathShim.dirname(p)); files.set(norm(p), { text, mtime: (mtimeSec || Date.now() / 1000) * 1000 }); }
+  const fsShim = {
+    existsSync: (p) => files.has(norm(p)) || dirs.has(norm(p)),
+    readFileSync: (p) => { const f = files.get(norm(p)); if (!f) { const e = new Error('ENOENT ' + p); e.code = 'ENOENT'; throw e; } return f.text; },
+    writeFileSync: (p, t) => put(p, String(t)),
+    renameSync: (a, b) => { files.set(norm(b), files.get(norm(a))); files.delete(norm(a)); },
+    unlinkSync: (p) => files.delete(norm(p)),
+    mkdirSync: (p) => mkdirs(p),
+    statSync: (p) => { const f = files.get(norm(p)); return { isDirectory: () => !f && dirs.has(norm(p)), mtimeMs: f ? f.mtime : 0 }; },
+    readdirSync: (p, o) => {
+      const base = norm(p) + '/';
+      const names = new Set();
+      for (const k of [...files.keys(), ...dirs]) if (k.startsWith(base)) names.add(k.slice(base.length).split('/')[0]);
+      const list = [...names];
+      if (o && o.withFileTypes) return list.map((n) => ({ name: n, isFile: () => files.has(base + n) }));
+      return list;
+    },
+  };
+  const osShim = { homedir: () => 'C:/Users/demo', platform: () => 'win32' };
+  window.process = { env: { TEMP: 'C:/Temp' }, platform: 'win32' };
+
+  const fixture = await (await fetch('../fixtures/stream-tool-turn.jsonl')).text();
+  const { EventTarget } = window;
+  function emitter() { const l = {}; return { on: (n, f) => ((l[n] = l[n] || []).push(f)), emit: (n, ...a) => (l[n] || []).forEach((f) => f(...a)) }; }
+  const cpShim = {
+    spawn: () => {
+      const child = emitter();
+      child.stdout = emitter();
+      child.stderr = emitter();
+      child.stdin = { write() {}, end() {
+        const lines = fixture.split('\n');
+        let i = 0;
+        const t = setInterval(() => {
+          if (i < lines.length) child.stdout.emit('data', { toString: () => lines[i++] + '\n' });
+          else { clearInterval(t); child.emit('close', 0); }
+        }, 180);
+      } };
+      child.kill = () => child.emit('close', null);
+      return child;
+    },
+    execFile: (cmd, args, opts, cb) => setTimeout(() => cb(/higgsfield/.test(args.join(' ')) ? new Error('not found') : null, 'v1.0 ' + args[3].split(' ')[0], ''), 300),
+  };
+
+  const cache = {};
+  async function load(name) {
+    const src = await (await fetch('../../panel/js/core/' + name)).text();
+    return src;
+  }
+  const sources = {};
+  for (const n of ['compatHelpers.js', 'evalQueue.js', 'bridge.js', 'project.js', 'claude.js', 'feedback.js', 'health.js']) sources[n] = await load(n);
+  function req(name) {
+    if (name === 'fs') return fsShim;
+    if (name === 'path') return pathShim;
+    if (name === 'os') return osShim;
+    if (name === 'child_process') return cpShim;
+    const key = name.replace(/^\.\//, '').replace(/(\.js)?$/, '.js');
+    if (cache[key]) return cache[key].exports;
+    const module = { exports: {} };
+    cache[key] = module;
+    new Function('module', 'exports', 'require', 'process', sources[key])(module, module.exports, req, window.process);
+    return module.exports;
+  }
+
+  // Demo project on the in-memory disk.
+  const root = 'D:/Clients/demo-client';
+  put(root + '/.heaven-edit/state.json', JSON.stringify({ renderDir: 'render', lastExportSeen: 1000, sequences: {} }));
+  put(root + '/render/Secuencia 06 v3.mp4', 'x', Date.now() / 1000 - 120);
+  put(root + '/.heaven-edit/diff-20261125.json', JSON.stringify({ changes: [
+    { type: 'move', track: 'V2', text: "moved 'hands.mp4' 1.29 -> 2.09 s" },
+    { type: 'trim', track: 'V1', text: "C0339 in +1 f" },
+    { type: 'param', track: 'V1', text: 'C0345 scale 67 -> 62 over 1.3 s' },
+  ] }));
+  const skills = 'C:/Users/demo/.claude/skills';
+  put(skills + '/estilo-salon/SKILL.md', '---\nname: estilo-salon\ndescription: "Trigger: salón de belleza, uñas. Reels de salón."\n---\n');
+  put(skills + '/estilo-eventos/SKILL.md', '---\nname: estilo-eventos\ndescription: Recaps de eventos sociales.\n---\n');
+  put(skills + '/estilo-generico/SKILL.md', '---\nname: estilo-generico\ndescription: Estilo por defecto.\n---\n');
+  put(skills + '/estilo-salon/references/learned.md', [
+    '# Learned lessons ledger', '', '## Cut',
+    '- [cut] Cut edges on audio energy, not Whisper times (2026-11-24 · Demo Studio · Secuencia 06) · 1 · confirmed (user)',
+    '- [cut] Prefer one continuous take over stitching lines (2026-11-25 · Demo Studio · Secuencia 06) · 1 · candidate',
+    '## Timing',
+    '- [timing] B-roll enters ON its keyword, not before it (2026-11-25 · Demo Studio) · 1 · candidate',
+  ].join('\n'));
+  put(skills + '/reel-core/state/projects.json', '{"projects":[]}');
+
+  const cs = {
+    evalScript(script, cb) {
+      setTimeout(() => {
+        if (/activeSequence; if \(s\)/.test(script) || /r\.seqName/.test(script)) cb(JSON.stringify({ path: root + '/premier/demo-client.prproj', name: 'demo-client.prproj', seqName: 'Secuencia 06 v3', seqId: 'abc' }));
+        else if (/createMarker/.test(script)) cb(JSON.stringify({ ok: true, seconds: 12.4, sequence: 'Secuencia 06 v3' }));
+        else if (script === 'app.version') cb('26.5.3');
+        else cb('"cep-ok"');
+      }, 30);
+    },
+    getHostEnvironment: () => JSON.stringify({ appVersion: '27.0.1' }),
+  };
+  const claude = req('claude.js');
+  const realFind = claude.findCli;
+  claude.findCli = () => ({ command: 'node.exe', args: ['C:/Users/demo/AppData/Roaming/npm/node_modules/@anthropic-ai/claude-code/cli.js'] });
+
+  window.HE_DEPS = {
+    fs: fsShim, path: pathShim, os: osShim, cs,
+    cep: { fs: { showOpenDialogEx: () => ({ data: [] }) } },
+    evalQueue: req('evalQueue.js'), bridge: req('bridge.js'), project: req('project.js'),
+    claude, feedback: req('feedback.js'), health: req('health.js'),
+  };
+  window.HE_FILES = files;
+  const s = document.createElement('script');
+  s.src = '../../panel/js/ui/app.js';
+  document.body.appendChild(s);
+})();
+</script>
+</body>
+</html>

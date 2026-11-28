@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Heaven Edit</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="header">
+    <div class="brand">Heaven <span>Edit</span></div>
+    <div class="project-name" id="projectName">Sin proyecto abierto</div>
+    <span class="pill" id="bridgePill" title="Puente MCP con Premiere"><span class="dot" id="bridgeDot"></span>Premiere</span>
+    <span class="pill" id="claudePill" title="Claude"><span class="dot" id="claudeDot"></span>Claude</span>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="claude">Claude</button>
+    <button class="tab" data-tab="proyecto">Proyecto</button>
+    <button class="tab" data-tab="feedback">Feedback<span class="badge" id="feedbackBadge" hidden></span></button>
+    <button class="tab" data-tab="estado">Estado</button>
+  </nav>
+
+  <!-- CLAUDE -->
+  <section class="view active" id="view-claude">
+    <div class="stepper" id="stepper"></div>
+    <div class="actions" id="quickActions"></div>
+    <div class="chat" id="chat"></div>
+    <div class="typing" id="typing">Claude está trabajando…</div>
+    <div class="composer">
+      <textarea id="prompt" placeholder="Escribile a Claude… (Ctrl+Enter para enviar)"></textarea>
+      <div class="row">
+        <button class="btn ghost small" id="newChat" title="Empieza una conversación nueva">Nueva conversación</button>
+        <span class="grow"></span>
+        <button class="btn small danger" id="stopTurn" hidden>Detener</button>
+        <button class="btn primary" id="send">Enviar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROYECTO -->
+  <section class="view" id="view-proyecto">
+    <div class="scroll" id="briefForm"></div>
+  </section>
+
+  <!-- FEEDBACK -->
+  <section class="view" id="view-feedback">
+    <div class="scroll" id="feedbackView"></div>
+  </section>
+
+  <!-- ESTADO -->
+  <section class="view" id="view-estado">
+    <div class="scroll" id="estadoView"></div>
+  </section>
+
+  <script src="js/lib/CSInterface.js"></script>
+  <script src="js/ui/app.js"></script>
+</body>
+</html>

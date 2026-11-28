@@ -12,7 +12,10 @@ function premiereAdvice(version) {
 function defaultExec(commandLine, timeoutMs) {
   const { execFile } = require('child_process');
   return new Promise((resolve) => {
-    execFile('cmd.exe', ['/d', '/s', '/c', commandLine], { timeout: timeoutMs || 8000, windowsHide: true }, (err, stdout, stderr) => {
+    // Verbatim: Node would otherwise escape inner quotes as \" which cmd.exe does not understand.
+    // With /s, cmd strips exactly the outer pair of quotes added here.
+    const opts = { timeout: timeoutMs || 8000, windowsHide: true, windowsVerbatimArguments: true };
+    execFile('cmd.exe', ['/d', '/s', '/c', '"' + commandLine + '"'], opts, (err, stdout, stderr) => {
       const out = String(stdout || stderr || (err && err.message) || '').trim().split(/\r?\n/)[0];
       resolve({ ok: !err, out });
     });
