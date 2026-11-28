@@ -16,7 +16,7 @@ Branch: `feat/heaven-edit-panel` · Delivery: ask-on-risk · Test runner: `node 
 ## Tasks
 | ID | Specs | Route | Status | Commit |
 |----|-------|-------|--------|--------|
-| T1 | S2, S8 | inline | done, verifier pending | 0e9858b |
+| T1 | S2, S8 | inline | done, verifier PASS | 0e9858b, ce18d69 |
 | T2 | S5 | inline | done | 50bc6cf, 913be10 |
 | T3 | S3 | inline | done | 2960cb3, 913be10 |
 | T4 | S6 | inline | done | 08d33d1, 913be10 |
@@ -33,3 +33,5 @@ Route evidence: no Writer trigger (units share `panel/js/ui/app.js` and `index.h
 - L5 (2026-11-27) Evidence: node --test 33/33 pass; prelude identical to MCPBridgeCEP 1.2.11; real health checks on this machine all OK (ffmpeg 9.0.1, Python 3.12.10 + faster-whisper, Node 26.5.0, higgsfield 1.2.2, Claude Code 2.1.81); real claude -p turn through runTurn streams session/assistantText/result. Browser preview (tests/tools/preview.html) exercised every tab: chat turn with tool lines, reply chips, permission card, brief autosave + projects.json registration + state.json panel keys, HE: marker note, lesson confirm (only that line changed), health list. Preview caught a TDZ crash (currentTab) and health.js cmd quoting; both fixed.
 - L6 Blocker for live chat: the Claude Code CLI login on this machine is expired (401 OAuth). User must run claude then /login once. The panel shows a login card for this.
 - L7 Not covered by automated tests: CEP runtime itself (Premiere loading the panel), window.cep.fs dialogs, markers in a real sequence. Covered by the install + manual check.
+- L8 (2026-11-27) Independent verifier: S2 PASS, S8 PASS, no blockers. End-to-end probe with the real adobe-premiere-pro-mcp 1.2.11 PremiereProBridge: normal, EvalScript error, Error prefix, validator rejection, 3 concurrent calls (max in flight 1), heartbeat accepted. Advisories fixed in ce18d69 (UI callback wedge with RED test, bridge isolated from UI module load errors, ping only while started, install/uninstall refuse while Premiere runs). Remaining advisories: timestamped MCPBridgeCEP backups are not auto-restored; get_capabilities reports cep not_detected after the move.
+- L9 Pending: install (Premiere was open, script refuses), CLI /login, live check in Premiere, push/PR (user decision).
