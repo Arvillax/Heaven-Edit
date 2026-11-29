@@ -129,3 +129,10 @@ test('runChecks reports each tool from injected exec results', async () => {
   assert.equal(byId.whisper.ok, false);
   assert.equal(byId.claude.ok, false, 'missing CLI is reported');
 });
+
+test('hostVersion accepts the object real CSInterface returns, and a JSON string', () => {
+  assert.equal(health.hostVersion({ appVersion: '26.5.3' }), '26.5.3');
+  assert.equal(health.hostVersion('{"appVersion":"26.5.3"}'), '26.5.3');
+  assert.equal(health.hostVersion(null), '');
+  assert.equal(health.hostVersion('not json'), '');
+});

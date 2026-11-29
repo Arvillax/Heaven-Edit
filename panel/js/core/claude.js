@@ -7,6 +7,8 @@
  */
 const pathModule = require('path');
 
+// No interpreters, find -exec, npx or agents here: any of them could run anything (or spend credits)
+// without the user seeing the Allow card.
 const DEFAULT_ALLOWED_TOOLS = [
   'mcp__premiere-pro',
   'Read',
@@ -15,17 +17,11 @@ const DEFAULT_ALLOWED_TOOLS = [
   'Edit',
   'Write',
   'Skill',
-  'Agent',
   'TodoWrite',
-  'Bash(python:*)',
-  'Bash(py:*)',
-  'Bash(node:*)',
-  'Bash(npx remotion:*)',
   'Bash(ffmpeg:*)',
   'Bash(ffprobe:*)',
   'Bash(higgsfield generate cost:*)',
   'Bash(ls:*)',
-  'Bash(find:*)',
   'Bash(cat:*)',
   'Bash(mkdir:*)',
 ];
@@ -115,6 +111,13 @@ function permissionRule(tool, input) {
     else break;
   }
   return 'Bash(' + kept.join(' ') + ':*)';
+}
+
+/** Plain explanation of what allowing a rule grants; shown on the permission card. */
+function ruleScope(rule) {
+  const bash = /^Bash[(](.*):[*][)]$/.exec(rule);
+  const what = bash ? 'cualquier comando que empiece con "' + bash[1] + '"' : 'todos los usos de ' + rule;
+  return 'Permitir habilita ' + what + ', en todos los proyectos, hasta que lo quites en Estado.';
 }
 
 function toolResultPreview(content) {
@@ -282,6 +285,7 @@ module.exports = {
   findCli,
   toolSummary,
   permissionRule,
+  ruleScope,
   createStreamParser,
   extractReplies,
   runTurn,

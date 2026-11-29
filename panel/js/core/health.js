@@ -8,6 +8,16 @@ function premiereAdvice(version) {
   return { level: 'ok', text: 'Premiere ' + version };
 }
 
+/** CSInterface.getHostEnvironment() returns a parsed object; some hosts return its JSON string. */
+function hostVersion(env) {
+  try {
+    const parsed = typeof env === 'string' ? JSON.parse(env) : env;
+    return String((parsed && parsed.appVersion) || '');
+  } catch (e) {
+    return '';
+  }
+}
+
 /** Runs a fixed command line through cmd.exe (no user input ever reaches it). */
 function defaultExec(commandLine, timeoutMs) {
   const { execFile } = require('child_process');
@@ -50,4 +60,4 @@ async function runChecks(opts) {
   return results;
 }
 
-module.exports = { premiereAdvice, runChecks, CHECKS };
+module.exports = { hostVersion, premiereAdvice, runChecks, CHECKS };

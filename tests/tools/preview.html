@@ -98,7 +98,7 @@
 
   const cache = {};
   async function load(name) {
-    const src = await (await fetch('../../panel/js/core/' + name)).text();
+    const src = await (await fetch('../../panel/js/core/' + name, { cache: 'no-store' })).text();
     return src;
   }
   const sources = {};
@@ -147,7 +147,7 @@
         else cb('"cep-ok"');
       }, 30);
     },
-    getHostEnvironment: () => JSON.stringify({ appVersion: '27.0.1' }),
+    getHostEnvironment: () => ({ appVersion: '26.5.3' }),
   };
   const claude = req('claude.js');
   const realFind = claude.findCli;
@@ -161,7 +161,7 @@
   };
   window.HE_FILES = files;
   const s = document.createElement('script');
-  s.src = '../../panel/js/ui/app.js';
+  s.src = '../../panel/js/ui/app.js?t=' + Date.now();
   document.body.appendChild(s);
 })();
 </script>

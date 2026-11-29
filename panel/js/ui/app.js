@@ -157,7 +157,7 @@
 
   let hostEnv = null;
   try {
-    hostEnv = JSON.parse(D.cs.getHostEnvironment());
+    hostEnv = D.cs.getHostEnvironment();
   } catch (e) {
     hostEnv = null;
   }
@@ -387,6 +387,7 @@
           h('div', { class: 'title', text: 'Claude pidió usar una herramienta' }),
           h('div', null, h('code', { text: m.rule })),
           m.detail ? h('div', { class: 'hint', text: m.detail }) : null,
+          done ? null : h('div', { class: 'hint', text: D.claude.ruleScope(m.rule) }),
           done ? h('div', { class: 'hint', text: done }) : h('div', { class: 'row' },
             h('button', { class: 'btn primary small', text: 'Permitir y reintentar', onclick: () => allowTool(m) }),
             h('button', { class: 'btn small', text: 'Solo esta vez no', onclick: () => { m.resolved = 'No permitido.'; saveChat(); renderChat(); } })));
@@ -808,7 +809,7 @@
     const el = $('estadoView');
     el.innerHTML = '';
     const st = bridge.status();
-    const advice = D.health.premiereAdvice(hostEnv && hostEnv.appVersion);
+    const advice = D.health.premiereAdvice(D.health.hostVersion(hostEnv));
 
     el.appendChild(h('div', { class: 'card' },
       h('h3', { text: 'Puente MCP (Claude ↔ Premiere)' }),
@@ -864,5 +865,5 @@
   showTab(settings.lastTab || 'claude');
   refreshProject();
   setInterval(refreshProject, 3000);
-  log('Panel listo. Premiere ' + ((hostEnv && hostEnv.appVersion) || '?'));
+  log('Panel listo. Premiere ' + (D.health.hostVersion(hostEnv) || '?'));
 })();

@@ -132,3 +132,14 @@ test('runTurn spawns without a shell, writes the prompt to stdin and streams eve
   assert.equal(spawned[0].stdin, 'hola');
   assert.equal(events.at(-1).kind, 'result');
 });
+
+test('default allow-list has no interpreter or agent that could run anything unasked', () => {
+  const risky = claude.DEFAULT_ALLOWED_TOOLS.filter((t) => /^(Agent|Task)$|^Bash(\((python|py|node|npx|find|bash|sh|cmd|powershell)\b.*\))?$/.test(t));
+  assert.deepEqual(risky, []);
+});
+
+test('ruleScope says what an Allow click really grants', () => {
+  assert.match(claude.ruleScope('Bash(python -I:*)'), /python -I/);
+  assert.match(claude.ruleScope('Bash(python -I:*)'), /todos los proyectos/);
+  assert.match(claude.ruleScope('WebFetch'), /WebFetch/);
+});

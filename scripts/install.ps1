@@ -49,6 +49,11 @@ if ($Link) {
   Write-Host "Copied panel to $dest"
 }
 
+# Never move the working bridge aside unless its replacement is really in place.
+foreach ($needed in 'CSXS/manifest.xml', 'index.html', 'js/ui/app.js', 'js/core/bridge.js', 'js/lib/CSInterface.js') {
+  if (-not (Test-Path (Join-Path $dest $needed))) { throw "Install incomplete: $needed is missing in $dest. MCP Bridge was left untouched." }
+}
+
 if (-not $KeepMcpBridge -and (Test-Path $mcpBridge)) {
   New-Item -ItemType Directory -Force -Path $disabledRoot | Out-Null
   $target = Join-Path $disabledRoot 'MCPBridgeCEP'
@@ -70,4 +75,5 @@ foreach ($v in 11..15) {
 }
 
 Write-Host ''
-Write-Host 'Done. Restart Premiere Pro, then open Window > Extensions > Heaven Edit.'
+Write-Host "Installed in $dest"
+Write-Host 'Done. Open Premiere Pro > Window > Extensions > Heaven Edit (not the Plugins menu).'
