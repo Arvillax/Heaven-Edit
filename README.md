@@ -22,6 +22,18 @@ Heaven Edit panel ──spawns──> claude -p (stream-json, --resume) ──sk
 - Every ExtendScript call (MCP commands, panel reads, markers) goes through one single-flight queue: two concurrent `evalScript` calls wedge CEP.
 - Chat turns run the installed Claude Code CLI with your own login. Tools outside the allow-list are denied, and the panel asks you before enabling them.
 
+## Claude toolkit (skills, agents, hook)
+
+`toolkit/` holds everything Claude Code needs to run Heaven Edit: the director and labor skills
+(`toolkit/skills/`), the four worker agents (`toolkit/agents/`) and config templates for the MCP servers and
+the export-watch hook (`toolkit/config/`). Client names were removed from the lesson files, and machine paths
+are written as `<RESOURCES_ROOT>` / `<CLIENTS_ROOT>`.
+
+To set up a new machine, open Claude Code in a clone of this repo and say:
+**"Read INSTALL-AI.md and install Heaven Edit."** [INSTALL-AI.md](INSTALL-AI.md) walks the agent through
+the prerequisites, Engram, the Premiere MCP, Higgsfield, the Remotion skills, the toolkit copy, the hook and
+this panel, with a check after each step.
+
 ## Install (Windows)
 
 Requirements: Premiere Pro 2024+ (26.5.3 recommended), Node.js, Claude Code (`npm install -g @anthropic-ai/claude-code`, logged in), and the `adobe-premiere-pro-mcp` server registered in Claude Code.
