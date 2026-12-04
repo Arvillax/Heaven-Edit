@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -I \"<HOME>/.claude/skills/reel-core/scripts/export_watch.py\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

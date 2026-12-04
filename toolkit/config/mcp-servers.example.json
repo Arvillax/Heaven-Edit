@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "premiere-pro": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["<NPM_GLOBAL_ROOT>/adobe-premiere-pro-mcp/dist/index.js"],
+      "env": {
+        "PREMIERE_TEMP_DIR": "<TEMP>/premiere-mcp-bridge",
+        "PREMIERE_MCP_TELEMETRY": "0"
+      }
+    },
+    "lightroom": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@mskalski/lightroom-mcp"],
+      "env": {
+        "LIGHTROOM_MCP_TOOLSETS": "<ASK_USER_OR_REMOVE>"
+      }
+    },
+    "higgsfield": {
+      "type": "http",
+      "url": "https://mcp.higgsfield.ai/mcp"
+    }
+  }
+}
